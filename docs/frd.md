@@ -1,6 +1,6 @@
 # ShopLite: Functional Requirements Document
 
-**Status:** Approved | **Version:** 0.3 | **Date:** 2026-12-29 | **Author:** Gaurav | **Sources:** [BRD v0.2](brd.md), [PRD v0.3](prd.md)
+**Status:** Approved | **Version:** 0.4 | **Date:** 2026-12-29 | **Author:** Gaurav | **Sources:** [BRD v0.2](brd.md), [PRD v0.3](prd.md)
 
 ## 1. How to read this document
 
@@ -192,7 +192,7 @@ Each requirement states **what** the system must do, not how it is built. Design
 | NFR-003 | Loss of one availability zone | Recovery in 5 minutes, no acknowledged order lost | Drill: remove a zone during load, then compare as in NFR-005 | BRD 6 |
 | NFR-004 | Loss of the primary region | Service restored in 60 minutes. Temporary loss of at most the last 5 minutes of orders. Proposed stretch of 15 and 1 minutes is decided in Phase 1 | Drill: fail over to the second region, timing both values | BRD 6 |
 | NFR-005 | Permanent loss of acknowledged orders, in any scenario | 0. Temporary losses are restored within 24 hours | Drill: the test client keeps its own list of every acknowledged order, stored outside the affected system. After recovery, each one is matched by order ID, items, amount and payment ID. Matching totals alone is not a pass | BRD 6 |
-| NFR-006 | Recovery from data corruption or accidental deletion | **Window:** any minute in the last 7 days. **Latest recoverable point:** at most 5 minutes before the failure. **Duration:** service restored within 4 hours of deciding to restore | Drill: restore to a chosen minute, recording all three values separately | D1 |
+| NFR-006 | Recovery from data corruption or accidental deletion | **Window:** any minute in the last 7 days. **Latest recoverable point:** at most 5 minutes before the failure. **Duration:** service restored within 4 hours of the data-loss incident being detected, including the time taken to decide | Drill: restore to a chosen minute, recording all three values separately | D1 |
 | NFR-007 | Independent failure | Browsing works when payments or email are down | Drill: stop each in turn | BRD, PRD 7 |
 | NFR-008 | Orders acknowledged after the chosen restore point | Every one is identified and restored within 24 hours. Any that is not yet restored stays visible as an open mismatch | Drill: acknowledge orders, restore to a point before them, then account for every ID on the test client's list | D1, J7 |
 
@@ -279,7 +279,7 @@ Each one becomes at least one automated security test.
 | ABU-05 | Call support with a stolen order number and cancel the order | Refused without verification | FR-091, SEC-007 |
 | ABU-06 | Persuade support to refund to a different card, or more than was paid in several parts | Not possible in the system | SEC-008 |
 | ABU-07 | Try thousands of leaked passwords | Attempts are limited, and staff also need a second factor | SEC-005, SEC-006 |
-| ABU-08 | Reserve all stock repeatedly without paying | One small reservation per account, ending in 15 minutes. **Remaining risk:** someone with many verified accounts can still do this, so unusual numbers of expired reservations raise an alert | SEC-011, FR-001, FR-035 |
+| ABU-08 | Reserve all stock repeatedly without paying | One small reservation per account, ending in 15 minutes. **Remaining risk:** someone with many verified accounts can still do this, so an alert is raised when at least 20 reservations for the same product expire within any 15 minutes | SEC-011, FR-001, FR-035 |
 | ABU-09 | Look up a customer's orders out of curiosity, as support | Refused without verification or an assigned case, and audited | FR-091, FR-092, FR-112 |
 | ABU-10 | Give themselves support access, as an administrator | Refused and recorded | SEC-012, FR-112 |
 | ABU-11 | Refund the same order twice, as support | One refund only | FR-095, SEC-008 |
@@ -358,5 +358,5 @@ FR-130 to FR-132 measure the PRD targets and start in slice 1.
 | D13 | A canary first gets at most 10% of traffic, a blue-green switch takes under 1 minute, and CI credentials last at most 1 hour. | NFR-025, NFR-026, SEC-018 |
 | D14 | For a failed refund with no earlier mismatch, the clock starts when the refund was first requested. | FR-124 |
 | D15 | Shipping and reconciliation cases show only the data listed for each. | FR-097 |
-| D16 | The 4-hour restore clock starts when the decision to restore is made. | NFR-006 |
-| D17 | Unusual numbers of expired reservations raise an alert. Stronger controls are considered if hoarding happens. | ABU-08 |
+| D16 | The 4-hour recovery clock starts when the data-loss incident is detected. | NFR-006 |
+| D17 | An alert is raised when at least 20 reservations for the same product expire within any 15 minutes. Stronger controls are considered if hoarding happens. | ABU-08 |
