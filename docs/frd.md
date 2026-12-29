@@ -1,6 +1,6 @@
 # ShopLite: Functional Requirements Document
 
-**Status:** Draft for review | **Version:** 0.2 | **Date:** 2026-12-29 | **Author:** Gaurav | **Sources:** [BRD v0.2](brd.md), [PRD v0.3](prd.md)
+**Status:** Approved | **Version:** 0.3 | **Date:** 2026-12-29 | **Author:** Gaurav | **Sources:** [BRD v0.2](brd.md), [PRD v0.3](prd.md)
 
 ## 1. How to read this document
 
@@ -8,7 +8,6 @@ Each requirement states **what** the system must do, not how it is built. Design
 
 - **IDs:** FR = functional, NFR = non-functional, SEC = security, ABU = abuse case. FR numbers are grouped by area, so gaps are intentional. An ID is never reused or renumbered.
 - **Priority:** every requirement is a Must unless marked *Should*.
-- **† means proposed:** the value is new in this version and needs approval in section 8.
 - **Source:** J = PRD journey, Q = PRD decision, D = decision in section 8, Brief = the project mentor brief.
 - **Test:** Unit, Integration, Contract, E2E, Load, Security, Drill (a rehearsed failure) or Review (checked by a person or a report).
 - **Traceability:** every design decision, Jira story and automated test names the IDs it covers, for example `test_fr_042_unknown_payment_blocks_retry`.
@@ -100,7 +99,7 @@ Each requirement states **what** the system must do, not how it is built. Design
 | FR-062 | "Order again" is available only after the reservation has ended. It creates a linked order at current prices. | Given an active reservation, when "Order again" is requested, then it is refused. | J2 | Integration |
 | FR-063 | If the first payment is still unknown, the customer must acknowledge a possible temporary extra charge before ordering again. | Given an unknown first payment, when she has not acknowledged, then no linked order is created. The acknowledgement is recorded. | Q16 | E2E |
 | FR-064 | At most one order in a linked group is ever confirmed, even when payments succeed at the same moment. | Given two linked orders whose payments succeed together, repeated 100 times: when stock can be secured for at least one, then exactly 1 is confirmed; when stock can be secured for neither, then 0 are confirmed and both payments are refunded in full. | PRD-02 | Integration |
-| FR-065 | Every successful payment in a linked group that does not end in the confirmed order is refunded in full within 15 minutes, including when no order is confirmed. Every other unpaid order is closed and its stock released once one is confirmed. | Given one confirmed and one paid linked order, when 15 minutes pass, then the second payment's refund has started. Given two paid orders and no stock, then both refunds have started. | PRD-02 | Integration |
+| FR-065 | Every successful payment in a linked group that does not end in the confirmed order is refunded in full, including when no order is confirmed. The refund is started within 15 minutes of the payment becoming eligible, which is when the system knows that it succeeded and that its order will not be confirmed. Completion depends on the provider and bank. Every other unpaid order is closed and its stock released once one is confirmed. | Given one confirmed and one paid linked order, when 15 minutes have passed since the second payment became eligible, then its refund has started, whether or not it has completed. Given two paid orders and no stock, then both refunds have started. | PRD-02 | Integration |
 
 ### 2.8 Order history and status (F-07)
 
@@ -127,7 +126,7 @@ Each requirement states **what** the system must do, not how it is built. Design
 | FR-094 | If the same order is shipped and cancelled at the same time, only one succeeds. | Given both requests together, when both complete, then the order has exactly one of the two statuses. | Q3 | Integration |
 | FR-095 | Cancelling a confirmed order starts one full refund, including the ₹60 delivery charge. A repeated request does not start another. | Given a cancelled ₹1,260 order, when refund is requested twice, then one refund of ₹1,260 exists. | Q15, J4 | Integration |
 | FR-096 | Support can mark a confirmed order as shipped, then delivered. The delivery date is recorded. | Given a confirmed order, when it is marked delivered before shipped, then the change is refused. | Q2 | Integration |
-| FR-097 | A case shows only the data its task needs†. Shipping: name, delivery address, phone number and items. Reconciliation: order ID, amounts, and payment and refund records, without name, address or contact details. | Given a reconciliation case, when support opens it, then the delivery address is not returned by the system. | D5 | Security |
+| FR-097 | A case shows only the data its task needs. Shipping: name, delivery address, phone number and items. Reconciliation: order ID, amounts, and payment and refund records, without name, address or contact details. | Given a reconciliation case, when support opens it, then the delivery address is not returned by the system. | D5 | Security |
 
 ### 2.11 Catalog management (F-10)
 
@@ -154,7 +153,7 @@ Each requirement states **what** the system must do, not how it is built. Design
 | FR-121 | A mismatch covered by the payment and refund rules is resolved automatically within that hour. The 15-minute refund target still applies. | Given a paid but unrecorded order, when reconciliation runs, then it is confirmed or refunded. | J7 | Integration |
 | FR-122 | An unresolved mismatch is assigned to support within 4 hours, and the business owner is alerted at 12 hours. | Given an open mismatch, when 12 hours have passed, then an alert has been sent without customer personal data. | J7, Q13 | Integration |
 | FR-123 | A mismatch closes only with a confirmed order or a started refund. One open after 24 hours stays open and is reported as a missed target. | Given an open mismatch, when support closes it without an outcome, then it is refused. | J7 | Integration |
-| FR-124 | A failed refund reopens its original mismatch with the original start time, deadlines and any missed-target record. If there was none, a mismatch is opened with its clock starting when the refund was first requested†. | Given a mismatch from 26 hours ago whose refund now fails, when it reopens, then it shows 26 hours elapsed, is reported as a missed target and alerts the business owner at once. | J7 | Integration |
+| FR-124 | A failed refund reopens its original mismatch with the original start time, deadlines and any missed-target record. If there was none, a mismatch is opened with its clock starting when the refund was first requested. | Given a mismatch from 26 hours ago whose refund now fails, when it reopens, then it shows 26 hours elapsed, is reported as a missed target and alerts the business owner at once. | J7 | Integration |
 | FR-125 | A daily summary shows payments, refunds, mismatches found, resolved and still open. | Given a day's activity, when the summary runs, then its totals match the provider's records or list each difference. | F-13 | Integration |
 
 ### 2.14 Measurement
@@ -193,7 +192,7 @@ Each requirement states **what** the system must do, not how it is built. Design
 | NFR-003 | Loss of one availability zone | Recovery in 5 minutes, no acknowledged order lost | Drill: remove a zone during load, then compare as in NFR-005 | BRD 6 |
 | NFR-004 | Loss of the primary region | Service restored in 60 minutes. Temporary loss of at most the last 5 minutes of orders. Proposed stretch of 15 and 1 minutes is decided in Phase 1 | Drill: fail over to the second region, timing both values | BRD 6 |
 | NFR-005 | Permanent loss of acknowledged orders, in any scenario | 0. Temporary losses are restored within 24 hours | Drill: the test client keeps its own list of every acknowledged order, stored outside the affected system. After recovery, each one is matched by order ID, items, amount and payment ID. Matching totals alone is not a pass | BRD 6 |
-| NFR-006 | Recovery from data corruption or accidental deletion | **Window:** any minute in the last 7 days. **Latest recoverable point:** at most 5 minutes before the failure. **Duration:** service restored within 4 hours of deciding to restore† | Drill: restore to a chosen minute, recording all three values separately | D1 |
+| NFR-006 | Recovery from data corruption or accidental deletion | **Window:** any minute in the last 7 days. **Latest recoverable point:** at most 5 minutes before the failure. **Duration:** service restored within 4 hours of deciding to restore | Drill: restore to a chosen minute, recording all three values separately | D1 |
 | NFR-007 | Independent failure | Browsing works when payments or email are down | Drill: stop each in turn | BRD, PRD 7 |
 | NFR-008 | Orders acknowledged after the chosen restore point | Every one is identified and restored within 24 hours. Any that is not yet restored stays visible as an open mismatch | Drill: acknowledge orders, restore to a point before them, then account for every ID on the test client's list | D1, J7 |
 
@@ -201,12 +200,12 @@ Each requirement states **what** the system must do, not how it is built. Design
 
 | ID | Requirement | Target | How it is proven | Source |
 |---|---|---|---|---|
-| NFR-010 | MVP workload | 1,000 orders a day; at peak, 150 orders an hour together with 15 page views a second†, held for 60 minutes† | Load | D3 |
-| NFR-011 | Festival workload, before any major campaign | 20,000 orders a day; at peak, 3,000 orders an hour together with 300 page views a second, held for 60 minutes† | Load | D3 |
-| NFR-012 | Application scaling: the number of running service instances (pods) | Added without manual action within 2 minutes† of load rising above the scaling threshold, removed within 30 minutes of it falling | Load: record instance count over time while nodes have spare room | D4, Brief |
+| NFR-010 | MVP workload | 1,000 orders a day; at peak, 150 orders an hour together with 15 page views a second, held for 60 minutes | Load | D3 |
+| NFR-011 | Festival workload, before any major campaign | 20,000 orders a day; at peak, 3,000 orders an hour together with 300 page views a second, held for 60 minutes | Load | D3 |
+| NFR-012 | Application scaling: the number of running service instances (pods) | Added without manual action within 2 minutes of load rising above the scaling threshold, removed within 30 minutes of it falling | Load: record instance count over time while nodes have spare room | D4, Brief |
 | NFR-013 | Response time, for 95% of requests at the NFR-010 and NFR-011 workloads | Catalog under 500 ms; checkout steps under 1 second, excluding the provider's time | Load | D4 |
 | NFR-014 | Infrastructure scaling: the number of compute nodes | Added without manual action within 5 minutes of instances having no room to run, removed within 30 minutes of being unneeded | Load: start with full nodes and record node count over time | D4, Brief |
-| NFR-015 | Behaviour while scaling out and in | NFR-013 is met, fewer than 0.1%† of requests fail for technical reasons, and there are no oversold items, unintended duplicate charges or lost acknowledged orders | Load: run NFR-010 and NFR-011 from low to peak to low, then compare orders as in NFR-005 | D4 |
+| NFR-015 | Behaviour while scaling out and in | NFR-013 is met, fewer than 0.1% of requests fail for technical reasons, and there are no oversold items, unintended duplicate charges or lost acknowledged orders | Load: run NFR-010 and NFR-011 from low to peak to low, then compare orders as in NFR-005 | D4 |
 
 **Load figures.** 3,000 orders an hour is under one order a second, so browsing is the heavier load. At an assumed 3% conversion and 10 pages per visitor, the festival peak means about 280 page views a second and the MVP peak about 14. Both are rounded up.
 
@@ -219,8 +218,8 @@ Each requirement states **what** the system must do, not how it is built. Design
 | NFR-022 | Actionable alerts | The team is alerted within 5 minutes of checkout failing. Each alert states the customer impact, the affected service and the steps to take | Drill: break checkout and follow the alert only | Brief |
 | NFR-023 | Releases | No planned downtime; a bad release is reversed within 10 minutes | Drill: release a faulty version | BRD 6 |
 | NFR-024 | Browsers | Latest two versions of Chrome, Safari, Edge and Firefox, on screens from 360 px wide, in English | E2E | Q9 |
-| NFR-025 | Canary release, on one service (after MVP) | A new version first receives at most 10%† of traffic. If its error or speed metrics break the limits, it is rolled back without manual action within 10 minutes | Drill: release a version with injected errors | Brief |
-| NFR-026 | Blue-green release, on another service (after MVP) | The new version is checked before it receives customers. Switching over or back takes under 1 minute†, and bad metrics switch it back without manual action | Drill: switch, inject errors and confirm the return | Brief |
+| NFR-025 | Canary release, on one service (after MVP) | A new version first receives at most 10% of traffic. If its error or speed metrics break the limits, it is rolled back without manual action within 10 minutes | Drill: release a version with injected errors | Brief |
+| NFR-026 | Blue-green release, on another service (after MVP) | The new version is checked before it receives customers. Switching over or back takes under 1 minute, and bad metrics switch it back without manual action | Drill: switch, inject errors and confirm the return | Brief |
 | NFR-027 | Metrics | Every service reports request rate, errors and response time. Dashboards show these with orders, payments, mismatches and progress against NFR-001 | Review: dashboard checked during the drills | Brief |
 | NFR-028 | Logs | Every service writes structured logs to one searchable place, carrying an ID that links them to the order's trace | Integration: one order's logs are found across all services | Brief |
 
@@ -241,7 +240,7 @@ Each requirement states **what** the system must do, not how it is built. Design
 | SEC-009 | A payment notification is accepted only if it is proven to come from the provider. | Given a forged "payment succeeded" message, when it arrives, then no order changes and an alert is raised. | Forged payments | J1 | Security |
 | SEC-010 | Prices, totals, stock and identity are decided by the system, never taken from the browser. All input is validated. | Given a request with the price changed to ₹1, when it is submitted, then the real price is used or the request is refused. | Tampering, injection | J1 | Security |
 | SEC-011 | A customer can have one active reservation at a time, with at most 5 units of a product. | Given an active reservation, when another checkout starts, then it is refused until the first ends or is released. | Stock hoarding | D7 | Security |
-| SEC-012 | Administrators cannot grant themselves roles. Production has at least two administrators. | Given an administrator, when they give themselves the support role, then it is refused and audited. Removing an administrator is refused if fewer than two would remain. | Self-granted access | D9 | Security |
+| SEC-012 | Administrators cannot grant themselves roles. Production should have at least two administrators, but this never blocks urgent removal of a compromised one. Falling below two raises an alert until a second is appointed. | Given an administrator, when they give themselves the support role, then it is refused and audited. Given two administrators and one compromised, when that one is removed, then access ends as in FR-111, an alert is raised and it stays open until there are two again. | Self-granted access | D9 | Security |
 | SEC-013 | Logs, alerts and web addresses contain no passwords, codes, secrets or personal data beyond an internal ID. | Given a full test run, when logs are scanned, then none are found. | Data leaks | BRD 7 | Security |
 | SEC-016 | Development and testing use synthetic customer data only. | Given a non-production environment, when its data is reviewed, then every record is generated. | Exposure through test systems | BRD 7 | Review |
 | SEC-017 | Data is kept and deleted according to a policy approved before production launch. Access and deletion requests go through support after verification. | Given an approved deletion request, when it is completed, then the data the policy covers is gone and the action is recorded. | Unlawful retention | BRD 9, Q10 | Review |
@@ -253,16 +252,16 @@ Each requirement states **what** the system must do, not how it is built. Design
 |---|---|---|---|---|---|
 | SEC-014 | Secrets are never stored in source code or images. | Given a commit containing a test secret, when it is pushed, then the pipeline blocks it. | Leaked credentials | Brief | Security |
 | SEC-015 | A release has no known critical vulnerability with a fix available, in our code's dependencies or its image. | Given a dependency with a known critical flaw, when the pipeline runs, then the release is blocked. | Known vulnerabilities | Brief | Security |
-| SEC-018 | CI signs in to AWS with short-lived credentials only. No AWS access key is stored. | Given the CI settings, when they are searched, then no AWS key exists. Credentials expire within 1 hour†, and a job from another repository or an unapproved branch is refused. | Stolen CI credentials | Brief | Security |
+| SEC-018 | CI signs in to AWS with short-lived credentials only. No AWS access key is stored. | Given the CI settings, when they are searched, then no AWS key exists. Credentials expire within 1 hour, and a job from another repository or an unapproved branch is refused. | Stolen CI credentials | Brief | Security |
 | SEC-019 | CI cannot change the Kubernetes cluster. Deployments happen only when the cluster pulls an approved change from the GitOps repository. | Given the CI identity, when it tries to create or change anything in the cluster, then it is refused. | Compromised pipeline | Brief | Security |
 | SEC-020 | Every released image has a software bill of materials (SBOM) and build provenance showing its source commit and pipeline. | Given any running image, when its records are requested, then both are found and match its digest. | Unknown components, untraceable builds | Brief | Security |
 | SEC-021 | Only images signed by our pipeline can run in the cluster. | Given an unsigned image, or a signed one that was altered, when it is deployed, then the cluster refuses it. | Tampered builds | Brief | Security |
-| SEC-022 | Third-party pipeline actions are pinned to a full commit SHA. | Given an action referenced by tag or branch, when the change is proposed, then the check fails. | Hijacked pipeline action | Brief | Security |
+| SEC-022 | Every GitHub Action is pinned to a full commit SHA, including those maintained by GitHub. | Given any action referenced by tag or branch, such as `actions/checkout@v4`, when the change is proposed, then the check fails. | Hijacked pipeline action | Brief | Security |
 | SEC-023 | Each service has its own identity with only the access it needs, including to AWS and its own database. | Given the notifications identity, when it tries to read the orders database or another service's queue, then it is refused. | Spread after a break-in | Brief | Security |
 | SEC-024 | Network traffic between workloads is denied unless listed. Databases are not reachable from the internet. | Given a test workload, when it contacts a service or database it is not listed for, then the connection fails. | Lateral movement | Brief | Security |
 | SEC-025 | Workloads run without root, extra privileges or access to the host. | Given a workload asking for any of these, when it is deployed, then the cluster refuses it. | Container escape | Brief | Security |
 | SEC-026 | Services receive secrets at run time from a managed store. Each can read only its own, and secrets can be changed without rebuilding an image. | Given a changed database password, when it is rotated, then the service continues without a new build, and other services cannot read it. | Secret exposure | Brief | Security |
-| SEC-027 | Login uses OpenID Connect (OIDC). Every service checks the token's issuer, audience, signature and expiry. | Given a token that is expired, altered or issued for another application, when it is used, then the request is refused. | Forged or stolen tokens | Brief | Security |
+| SEC-027 | Login uses OpenID Connect (OIDC). Every protected user request has its token's issuer, audience, signature and expiry checked. Background communication between services carries no user token, so each service proves its own workload identity instead (SEC-023). | Given a user token that is expired, altered or issued for another application, when it is used, then the request is refused. Given a background message or call without a valid workload identity, when it arrives, then it is refused. | Forged or stolen tokens | Brief | Security |
 | SEC-028 | Only ShopLite's own web addresses can call the API from a browser (CORS). | Given a page on another address, when it calls the API with a customer's session, then the browser is not allowed to read the reply. Wildcard addresses are never returned. | Malicious websites | Brief | Security |
 | SEC-029 | A Content Security Policy lets the store load scripts only from approved sources, with no inline scripts. | Given an injected script, when the page loads, then the browser blocks it and a report is recorded. | Cross-site scripting | Brief | Security |
 | SEC-030 | All cloud infrastructure is created from reviewed code that is scanned before it is applied. | Given code that makes a storage bucket public, when it is proposed, then the check fails. | Insecure cloud settings | Brief | Security |
@@ -280,7 +279,7 @@ Each one becomes at least one automated security test.
 | ABU-05 | Call support with a stolen order number and cancel the order | Refused without verification | FR-091, SEC-007 |
 | ABU-06 | Persuade support to refund to a different card, or more than was paid in several parts | Not possible in the system | SEC-008 |
 | ABU-07 | Try thousands of leaked passwords | Attempts are limited, and staff also need a second factor | SEC-005, SEC-006 |
-| ABU-08 | Reserve all stock repeatedly without paying | One small reservation per account, ending in 15 minutes. **Remaining risk:** someone with many verified accounts can still do this, so unusual numbers of expired reservations raise an alert† | SEC-011, FR-001, FR-035 |
+| ABU-08 | Reserve all stock repeatedly without paying | One small reservation per account, ending in 15 minutes. **Remaining risk:** someone with many verified accounts can still do this, so unusual numbers of expired reservations raise an alert | SEC-011, FR-001, FR-035 |
 | ABU-09 | Look up a customer's orders out of curiosity, as support | Refused without verification or an assigned case, and audited | FR-091, FR-092, FR-112 |
 | ABU-10 | Give themselves support access, as an administrator | Refused and recorded | SEC-012, FR-112 |
 | ABU-11 | Refund the same order twice, as support | One refund only | FR-095, SEC-008 |
@@ -352,17 +351,12 @@ FR-130 to FR-132 measure the PRD targets and start in slice 1.
 | D6 | Staff must use a second login factor. | SEC-006 |
 | D7 | One active reservation per customer and 5 units per product, as first controls. | SEC-011 |
 | D8 | Customers verify their email before their first order. | FR-001 |
-| D9 | Administrators cannot grant themselves roles. Production has at least two. | SEC-012 |
+| D9 | Administrators cannot grant themselves roles. Production keeps at least two, without delaying urgent removal. | SEC-012 |
 | D10 | The other values proposed in v0.1 are approved as initial targets. | Throughout |
-
-**New values to approve (marked †)**
-
-| # | Question | Proposed answer |
-|---|---|---|
-| D11 | What completes the workload definition? | 15 page views a second at MVP peak, 60 minutes at peak load, under 0.1% technical failures |
-| D12 | How fast must each level scale out? | Instances in 2 minutes, nodes in 5 |
-| D13 | What are the release and pipeline limits? | Canary at 10% of traffic or less, blue-green switch under 1 minute, CI credentials valid for 1 hour or less |
-| D14 | When does the clock start for a failed refund with no earlier mismatch? | When the refund was first requested, because the payment may be days old |
-| D15 | What data does each case type show? | As listed in FR-097 |
-| D16 | When does the 4-hour restore clock start? | When the decision to restore is made |
-| D17 | How do we handle hoarding through many accounts? | Alert on unusual expired reservations now; consider stronger controls if it happens |
+| D11 | The MVP peak includes 15 page views a second. Peak loads are held for 60 minutes with under 0.1% technical failures. | NFR-010, NFR-011, NFR-015 |
+| D12 | Instances scale out within 2 minutes and nodes within 5. | NFR-012, NFR-014 |
+| D13 | A canary first gets at most 10% of traffic, a blue-green switch takes under 1 minute, and CI credentials last at most 1 hour. | NFR-025, NFR-026, SEC-018 |
+| D14 | For a failed refund with no earlier mismatch, the clock starts when the refund was first requested. | FR-124 |
+| D15 | Shipping and reconciliation cases show only the data listed for each. | FR-097 |
+| D16 | The 4-hour restore clock starts when the decision to restore is made. | NFR-006 |
+| D17 | Unusual numbers of expired reservations raise an alert. Stronger controls are considered if hoarding happens. | ABU-08 |
